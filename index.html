@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SLEEP MODE: an NES is having a nightmare and you are in it</title>
+<meta name="description" content="A horror game for the NES with no map on the cartridge. A small neural network dreams up every room while you walk. Ten rooms, ten rules, plays in the browser.">
+<meta name="theme-color" content="#0d0c08">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://machinedidwhat.github.io/sleep-mode/">
+<meta property="og:title" content="SLEEP MODE: an NES is having a nightmare and you are in it">
+<meta property="og:description" content="There is no map on this cartridge. A small neural network dreams up every room while you walk. Ten rooms, ten rules, plays in the browser.">
+<meta property="og:image" content="https://machinedidwhat.github.io/sleep-mode/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d0c08'/%3E%3Crect x='4' y='4' width='24' height='24' rx='6' fill='%23fff'/%3E%3Cpath d='M9 14q2 2.4 4.6 0M17 13.4q3.6 4.8 8 0' fill='none' stroke='%232038ec' stroke-width='2'/%3E%3Ccircle cx='16' cy='22' r='2' fill='%232038ec'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0d0c08;--ink:#f3ead0;--dim:#a79f86;--wall:#e8b83a;--line:#2b2819;--ui:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--ui);-webkit-text-size-adjust:100%}
+main{--tv:min(100%,calc((100vh - 120px)*2048/1680));max-width:1240px;margin:0 auto;padding:8px 18px 56px}
+@supports (height:1dvh){main{--tv:min(100%,calc((100dvh - 120px)*2048/1680))}}
+/* 120px is the margins and the row of buttons: in a 1080p window the picture is then exactly four times the console's, and no line gets torn */
+#stage{position:relative}
+#tv{position:relative;width:var(--tv);aspect-ratio:2048/1680;margin:0 auto;background:#000}
+#tv canvas,#tv img{position:absolute;inset:0;width:100%!important;height:100%!important;image-rendering:pixelated;outline:0;display:block}
+#tv.small canvas{image-rendering:auto}
+#go{position:absolute;inset:0;width:100%;border:0;background:none;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2.2%;padding:0 5% 4%;font:400 clamp(13px,1.9vh,16px)/1.4 var(--ui)}
+#go b{background:var(--wall);color:#1a1503;font:700 clamp(18px,3.2vh,28px)/1 var(--mono);letter-spacing:.06em;padding:.6em 1.5em}
+#go:hover b,#go:focus-visible b{background:var(--ink)}
+#go:focus-visible{outline:0}
+#pad{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#dpad,#ab,#sys{display:flex;gap:8px}
+.k{font:600 15px/1 var(--ui);color:var(--ink);background:var(--line);border:0;border-radius:0;padding:12px 15px;min-height:44px;cursor:pointer;touch-action:none}
+.k:hover{background:#3b3722}.k.on{background:var(--wall)!important;color:#1a1503!important}
+.k.r{color:#ffb9a8}
+.k small{display:none}.k i{font-style:normal}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--wall);outline-offset:2px}
+.off [data-h]{opacity:.35;pointer-events:none}
+section{width:max(var(--tv),min(100%,640px));margin:0 auto}
+h2{font:700 19px/1.3 var(--ui);margin:34px 0 8px}
+p{margin:8px 0;max-width:68ch}
+.lead{font-size:18px;margin-top:22px}
+a{color:var(--wall);text-underline-offset:3px}
+#say{color:var(--dim);min-height:1.5em}
+#map{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:12px 0}
+.m{display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 15px/1.2 var(--ui);color:var(--ink);background:none;border:1px solid var(--line);padding:6px 6px 6px 14px;min-height:46px;cursor:pointer;text-align:left}
+.m:hover{border-color:#6b6236}
+.m b{font:600 14px/1 var(--mono);background:var(--line);padding:10px 12px;min-width:44px;text-align:center;white-space:nowrap}
+.m.w{border-color:var(--wall)}.m.w b{background:var(--wall);color:#1a1503}
+#def{font:400 15px/1.4 var(--ui);color:var(--wall);background:none;border:0;padding:8px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+details{margin:14px 0}
+summary{cursor:pointer;color:var(--wall);padding:8px 0;font-weight:600}
+dl{margin:6px 0 0;display:grid;grid-template-columns:minmax(0,20em) minmax(0,1fr);gap:0 28px}
+dt,dd{margin:0;padding:12px 0;border-top:1px solid var(--line)}
+dt{font:400 14px/1.5 var(--mono);color:var(--wall)}
+dd{font-size:15px}
+@media (max-width:760px){dl{display:block}dd{border:0;padding-top:0}}
+#stage.fs{position:fixed;inset:0;z-index:9;width:100vw;height:100vh;background:#000;display:flex;flex-direction:column;justify-content:center}
+#stage.fs{--tv:min(100vw,calc(100vh*2048/1680))}
+#stage.fs #pad{display:none}
+
+/* a phone or a tablet: a gamepad under the picture */
+@media (hover:none) and (pointer:coarse){
+  main{--tv:min(100%,calc((100vh - 262px)*2048/1680));padding:0 0 56px}
+  section{width:auto;max-width:720px;padding:0 18px}
+  .kbd{display:none}
+  /* before the start PLAY stands where the gamepad will be, so it does not cover the sleeping face */
+  .off{visibility:hidden}
+  #go{inset:100% 0 auto;height:236px;justify-content:center;gap:16px;padding:0 24px;font-size:15px}
+  #go b{font-size:32px}
+  #pad,#stage.fs #pad{display:grid;grid-template-columns:auto auto;grid-template-areas:"dpad ab" "sys sys";justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px calc(18px + var(--sr)) 4px calc(14px + var(--sl));touch-action:none}
+  #dpad{--k:56px;grid-area:dpad;display:grid;grid-template:repeat(3,var(--k))/repeat(3,var(--k));gap:0;touch-action:none}
+  #dpad .k{padding:0;width:var(--k);height:var(--k);min-height:0;font-size:20px;background:#38341f}
+  #dpad::after{content:"";grid-area:2/2;background:#38341f}
+  [data-h=up]{grid-area:1/2;border-radius:10px 10px 0 0}[data-h=down]{grid-area:3/2;border-radius:0 0 10px 10px}[data-h=left]{grid-area:2/1;border-radius:10px 0 0 10px}[data-h=right]{grid-area:2/3;border-radius:0 10px 10px 0}
+  #ab{grid-area:ab;display:grid;justify-items:end;gap:16px}
+  #ab .k{border-radius:99px;font:700 17px/1.1 var(--ui)}
+  #ab .k small{display:block;font:400 12px/1 var(--ui);margin-top:4px;opacity:.8}
+  #ab [data-h=a]{width:76px;height:76px;background:#8c2413;margin-right:4px;font-size:24px}
+  #ab [data-h=start]{min-width:124px;min-height:60px;background:#38341f}
+  #sys{grid-area:sys;justify-content:center;flex-wrap:wrap}
+  #sys .k{font-size:13px;padding:10px 9px}
+  #sys i{display:none}
+}
+@supports (height:1dvh){@media (hover:none) and (pointer:coarse){main{--tv:min(100%,calc((100dvh - 262px)*2048/1680))}}}
+@media (hover:none) and (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  #stage,#stage.fs{--w:min(calc(100dvh*2048/1680),calc(100vw - var(--sl) - var(--sr) - 272px));display:grid;grid-template-columns:1fr var(--w) 1fr;grid-template-areas:"dpad tv ab" "dpad tv sys";align-items:center;height:100dvh;padding:0 var(--sr) 0 var(--sl)}
+  #tv,#stage.fs #tv{grid-area:tv;width:var(--w)}
+  #go{inset:0 auto 0 100%;width:calc((100vw - var(--sl) - var(--sr) - var(--w))/2);height:auto;padding:0 10px;font-size:13px}
+  #go b{font-size:22px;padding:.7em .9em}
+  #pad,#stage.fs #pad{display:contents}
+  #dpad{--k:clamp(42px,calc((100vw - var(--sl) - var(--sr) - var(--w))/6 - 4px),60px);justify-self:center}
+  #ab{justify-items:center;align-self:center}#ab [data-h=a]{margin:0}
+  #ab [data-h=start]{min-width:112px}
+  #sys{flex-direction:column;align-items:center;gap:6px;align-self:end;padding-bottom:8px}
+  #sys .k{min-height:38px;padding:6px 12px;width:112px}
+}
+</style>
+</head>
+<body>
+<main>
+<div id="stage">
+<div id="tv"><canvas id="c" tabindex="0" aria-label="NES screen"></canvas><img id="poster" src="poster.png" alt="Title screen: SLEEP MODE, a white console with closed eyes is asleep, two eyes watch from the dark"><button id="go"><b>PLAY</b><span>There is a loud scream when it catches you, and flashing lights. Check your volume first.</span></button></div>
+<div id="pad" class="off">
+<div id="dpad"><button class="k" data-h="left" aria-label="Turn left">&#9664;&#xFE0E;</button><button class="k" data-h="up" aria-label="Walk forward">&#9650;&#xFE0E;</button><button class="k" data-h="down" aria-label="Step back">&#9660;&#xFE0E;</button><button class="k" data-h="right" aria-label="Turn right">&#9654;&#xFE0E;</button></div>
+<div id="ab"><button class="k" data-h="a">A</button><button class="k" data-h="start">START<small>pause</small></button></div>
+<div id="sys"><button class="k r" data-h="reset">RESET</button><button class="k" data-h="select">SKIP<i> ROOM</i></button><button class="k" id="snd" aria-pressed="false">SOUND ON</button><button class="k" id="full" hidden>FULL SCREEN</button></div>
+</div>
+</div>
+<section>
+<p class="lead">An old NES fell asleep and it is having a nightmare. You are in there. Find the door that says EXIT.</p>
+<p>There is no map on this cartridge. A small neural network looks at the last picture and at the button you hold, and dreams up the next picture, 15 times a second, inside the console.</p>
+<p>Every room has its own rule. The console tells you before you go in, so read it. Doors can be on the side walls too: walk up to one and turn.</p>
+<div class="kbd">
+<h2>Controls</h2>
+<p>To change a key, click it and press another one. The game freezes while you choose.</p>
+<div id="map"></div>
+<p id="say" role="status"></p>
+<button id="def">Put the keys back</button>
+</div>
+<details>
+<summary>Stuck? What the ten rules really mean (spoilers)</summary>
+<dl>
+<dt>PAUSE TO SEE IT. IT MOVES ONLY IN PAUSE.</dt><dd>You cannot see it while you play, but you cannot walk through it either. Pause shows where it is. Pause is also the only time it comes closer.</dd>
+<dt>IT HEARS YOUR BUTTONS. HOLD. DON'T TAP.</dt><dd>Every press of a button is one step towards you. Hold forward and press as little as you can.</dd>
+<dt>SOME EXITS ARE FAKE. IT CAN'T SPELL.</dt><dd>Some signs say EIXT. Walk into one of those and it has you. Right up close you cannot see the letters, so step back and read. Don't stand there for long.</dd>
+<dt>IT KNOWS WHICH WAY YOU WILL TURN.</dt><dd>The game remembers your turns and guesses the next one. A good guess brings it closer. Be unpredictable.</dd>
+<dt>WHAT YOU DON'T SEE DOESN'T EXIST.</dt><dd>It shows up ahead and runs at you. Turn away at once. You have less than a second.</dd>
+<dt>I CAN DRAW ONLY 8 LIGHTS. IT IS THE 9TH. A: PUT ONE OUT</dt><dd>This is a real limit of the console: eight sprites on a line and no more. With eight lights on there is no room left to draw the thing in front of you. Put one out with A and you see its eyes, and it freezes. The light comes back soon, and then it takes a step.</dd>
+<dt>IT GOT OUT OF THE DREAM. HURRY.</dt><dd>It is at the bottom of the screen now, walking to the sleeping console. Find the door before it gets there.</dd>
+<dt>WALK ONLY WHILE I SNORE.</dt><dd>When it is quiet, stand still. That is when it walks, and it walks faster if it hears you.</dd>
+<dt>DO NOT PRESS WHAT IT ASKS.</dt><dd>PRESS and a button show up on the screen. At first it is A, later it is the buttons you need to walk. Let go before the sign stops blinking.</dd>
+<dt>THIS ROOM IS SAFE.</dt><dd>The console did not write this one.</dd>
+</dl>
+<p>RESET does not wake the console up. You keep the room, and it gets a step closer.</p>
+</details>
+<h2>How much of this is the network?</h2>
+<p>It decides what is in front of you: the walls, the corridors, the doors. It has 268,352 weights, it sees only the last picture and your button, and it answers with 17 small numbers. The cartridge puts the picture together from them, out of strips of wall, floor and ceiling. The rules, the creature, the letters on the signs and the sound are ordinary NES code.</p>
+<p><a href="https://github.com/machinedidwhat/sleep-mode">How it works, with all the source code</a></p>
+<p><a href="sleep.nes" download>Download the cartridge</a> (512 KB, mapper 2). If your emulator can remove the sprite limit, leave that off. Room six depends on it.</p>
+</section>
+</main>
+<script>
+// iOS lets sound start only from a tap, and the emulator opens its audio a moment after the tap. So every audio context is remembered and woken up by the next touch
+const heard=[];
+for(const k of ['AudioContext','webkitAudioContext']){const C=window[k];if(C)window[k]=class extends C{constructor(...a){super(...a);heard.push(this)}}}
+for(const e of ['pointerup','touchend','keydown'])addEventListener(e,()=>{for(const c of heard)if(c.state!='running'&&c.state!='closed')c.resume().catch(()=>{})},true);
+
+const $=i=>document.getElementById(i),cv=$('c');let N=null;
+const lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/nostalgist@0.23.0/dist/nostalgist.umd.js';s.onload=ok;s.onerror=()=>no(new Error('no network'));document.head.append(s)});lib.catch(()=>{});
+async function play(){
+  const g=$('go'),b=g.querySelector('b'),t=g.querySelector('span');if(g.disabled)return;g.disabled=true;b.textContent='LOADING';
+  try{
+    await lib;
+    const o=k=>({['fceumm_overscan_'+k]:'0'}),r=await fetch('sleep.nes');if(!r.ok)throw new Error('no cartridge');
+    // the sprite limit stays on: in room six it is the whole point
+    N=await Nostalgist.launch({element:cv,core:'fceumm',rom:{fileName:'sleep.nes',fileContent:await r.blob()},size:{width:1170,height:960},
+      retroarchConfig:{video_smooth:false,aspect_ratio_index:22,video_font_enable:false},
+      retroarchCoreConfig:{...o('h_left'),...o('h_right'),...o('v_top'),...o('v_bottom'),fceumm_aspect:'8:7 PAR',fceumm_nospritelimit:'disabled'}});
+    window.N=N;g.remove();$('poster').remove();$('pad').classList.remove('off');fit();cv.focus({preventScroll:true})
+  }catch(e){console.error(e);g.disabled=false;b.textContent='TRY AGAIN';t.textContent='The emulator did not load. You can still download the cartridge below.'}
+}
+$('go').onclick=$('poster').onclick=play;
+// a picture smaller than the emulator's own 1170 dots is smoothed, otherwise the checkerboard in the walls turns into stripes
+function fit(){$('tv').classList.toggle('small',$('tv').clientWidth*devicePixelRatio<1168)}
+addEventListener('resize',fit);fit();
+
+// ---- keys: action -> key. The key is remembered by its place on the keyboard (code), not by its letter, so any layout works
+const ACT=[['up','Walk forward','ArrowUp'],['down','Step back','ArrowDown'],['left','Turn left','ArrowLeft'],['right','Turn right','ArrowRight'],['start','START (pause)','Enter'],['a','A button','KeyX'],['reset','RESET','KeyR'],['select','Skip room','KeyN']];
+const STD=Object.fromEntries(ACT.map(([a,,k])=>[a,k])),NAME=Object.fromEntries(ACT.map(([a,n])=>[a,n])),STORE='sleep_mode_keys';
+let map={...STD},wait=null;
+try{const q=JSON.parse(localStorage.getItem(STORE)),v=q&&ACT.map(([a])=>q[a]);if(v&&v.every(x=>typeof x=='string'&&x)&&new Set(v).size==v.length)map=Object.fromEntries(ACT.map(([a],i)=>[a,v[i]]))}catch{}
+const KN={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',CapsLock:'Caps Lock',PageUp:'Page Up',PageDown:'Page Down',Comma:',',Period:'.',Slash:'/',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backslash:'\\',IntlBackslash:'\\',Minus:'-',Equal:'=',Backquote:'`',NumpadAdd:'Num +',NumpadSubtract:'Num -',NumpadMultiply:'Num *',NumpadDivide:'Num /',NumpadDecimal:'Num .',NumLock:'Num Lock'};
+const kn=c=>KN[c]||c.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ');
+const say=t=>{$('say').textContent=t};
+for(const[a,n]of ACT){const b=document.createElement('button');b.className='m';b.dataset.a=a;b.append(document.createElement('span'),document.createElement('b'));b.firstChild.textContent=n;b.onclick=()=>wait==a?done():ask(a);$('map').append(b)}
+function show(){for(const b of $('map').children){const w=b.dataset.a==wait;b.classList.toggle('w',w);b.lastChild.textContent=w?'press a key':kn(map[b.dataset.a])}$('def').hidden=ACT.every(([a])=>map[a]==STD[a])}
+function ask(a){if(!wait)freeze(true);wait=a;say('Press a new key for "'+NAME[a]+'". Esc keeps the old one.');show()}
+function done(t=''){wait=null;say(t);show();freeze(false);cv.focus({preventScroll:true})}
+// the emulator itself is stopped here: the game's own pause will not do, in the first room the creature walks in it
+function freeze(on){if(!N)return;all();try{on?N.pause():N.resume()}catch(e){console.error(e)}}
+const BUSY=/^(F\d+|Control.*|Alt.*|Meta.*|OS.*|ContextMenu|PrintScreen|ScrollLock|Pause|)$/;
+function take(c){
+  if(BUSY.test(c))return say('The browser or the system needs that key. Press another one.');
+  const a=wait,old=map[a],o=ACT.map(([x])=>x).find(x=>x!=a&&map[x]==c);map[a]=c;if(o)map[o]=old;
+  try{localStorage.setItem(STORE,JSON.stringify(map))}catch{}
+  done(NAME[a]+' is now '+kn(c)+'.'+(o?' That key was '+NAME[o]+', which moved to '+kn(old)+'.':''))
+}
+$('def').onclick=()=>{map={...STD};try{localStorage.removeItem(STORE)}catch{}done('The keys are back to normal.')};
+
+// ---- presses. A key, a mouse and a finger can hold the same action at once: it is released when all of them let go
+const cnt={},since={},held=new Map(),btn=Object.fromEntries([...document.querySelectorAll('[data-h]')].map(b=>[b.dataset.h,b]));
+function hit(a){if(!N)return;cnt[a]=(cnt[a]||0)+1;if(cnt[a]>1)return;btn[a].classList.add('on');since[a]=frame;a=='reset'?N.restart():N.pressDown(a)}
+// a press is let go only after the emulator has drawn a couple of frames with it, otherwise a quick tap can fall between two frames and get lost
+let frame=0;(function tick(){frame++;requestAnimationFrame(tick)})();
+function off(a){if(!cnt[a]||--cnt[a])return;btn[a].classList.remove('on');if(a=='reset')return;const up=()=>{if(cnt[a])return;frame-since[a]<3?requestAnimationFrame(up):N.pressUp(a)};up()}
+function all(){held.clear();fing.clear();for(const a in cnt)if(cnt[a]){cnt[a]=1;off(a)}}
+// fingers: on the cross the thumb slides from one direction to another without being lifted, so the direction comes from where the finger is and not from the button it started on
+const fing=new Map(),cross=$('dpad'),DIR=['left','up','down','right'];
+function where(x,y,old){
+  const r=cross.getBoundingClientRect(),dx=x-r.left-r.width/2,dy=y-r.top-r.height/2;
+  if(Math.hypot(dx,dy)<r.width*.12)return old;
+  return Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')
+}
+const thumb=()=>getComputedStyle(cross).display=='grid';
+$('pad').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-h]'),slide=thumb()&&cross.contains(e.target);if(!N||!b&&!slide||e.button>0)return;
+  e.preventDefault();const a=slide?where(e.clientX,e.clientY,b?.dataset.h):b.dataset.h;if(!a)return;
+  try{$('pad').setPointerCapture(e.pointerId)}catch{}
+  fing.set(e.pointerId,{a,slide});hit(a);cv.focus({preventScroll:true})
+});
+$('pad').addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f||!f.slide)return;const a=where(e.clientX,e.clientY,f.a);if(a!=f.a){off(f.a);f.a=a;hit(a)}});
+const lift=e=>{const f=fing.get(e.pointerId);if(f){fing.delete(e.pointerId);off(f.a)}};
+for(const t of['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(t,lift);
+$('pad').addEventListener('contextmenu',e=>e.preventDefault());
+// Space or Enter on a focused button (no pointer involved)
+for(const a in btn)btn[a].addEventListener('click',e=>{if(e.detail==0&&N){hit(a);setTimeout(()=>off(a),80)}});
+
+let mute=false;
+$('snd').onclick=()=>{if(!N)return;N.sendCommand('MUTE');mute=!mute;$('snd').textContent=mute?'SOUND OFF':'SOUND ON';$('snd').setAttribute('aria-pressed',mute);cv.focus({preventScroll:true})};
+if(document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>{document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen({navigationUI:'hide'}).catch(()=>{});cv.focus({preventScroll:true})}}
+document.addEventListener('fullscreenchange',()=>{$('stage').classList.toggle('fs',!!document.fullscreenElement);fit()});
+
+addEventListener('keydown',e=>{
+  if(wait){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;return e.code=='Escape'?done():take(e.code)}
+  if(!N)return;
+  // the emulator has keys of its own: let a single one through and the old key would keep working after a change
+  e.stopImmediatePropagation();
+  if(e.ctrlKey||e.altKey||e.metaKey||document.activeElement?.closest('section,#pad'))return;
+  const a=ACT.map(([x])=>x).find(x=>map[x]==e.code);if(!a)return;
+  e.preventDefault();if(e.repeat||held.has(e.code))return;held.set(e.code,a);hit(a)
+},true);
+addEventListener('keyup',e=>{if(!N)return;e.stopImmediatePropagation();const a=held.get(e.code);if(a){held.delete(e.code);off(a)}},true);
+addEventListener('blur',all);document.addEventListener('visibilitychange',()=>{if(document.hidden)all()});
+show();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+__pycache__/
+*.sym
+# made again by the training steps, too big or not needed here
+data/*.npy
+data/*.png
+data/*.log
+data/creature.pkl
+data/tile_frames.npz
+data/words_1.pt
+data/words_2.pt
+data/n96*
+data/blackbox_*

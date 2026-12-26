@@ -193,10 +193,10 @@ $('def').onclick=()=>{map={...STD};try{localStorage.removeItem(STORE)}catch{}don
 
 // ---- presses. A key, a mouse and a finger can hold the same action at once: it is released when all of them let go
 const cnt={},since={},held=new Map(),btn=Object.fromEntries([...document.querySelectorAll('[data-h]')].map(b=>[b.dataset.h,b]));
-function hit(a){if(!N)return;cnt[a]=(cnt[a]||0)+1;if(cnt[a]>1)return;btn[a].classList.add('on');since[a]=frame;a=='reset'?N.restart():N.pressDown(a)}
-// a press is let go only after the emulator has drawn a couple of frames with it, otherwise a quick tap can fall between two frames and get lost
+function hit(a){if(!N)return;cnt[a]=(cnt[a]||0)+1;if(cnt[a]>1)return;btn[a].classList.add('on');since[a]=[frame,performance.now()];a=='reset'?N.restart():N.pressDown(a)}
+// a press lasts at least 70 ms and three frames of the page, otherwise a quick tap can fall between two frames of the emulator and get lost
 let frame=0;(function tick(){frame++;requestAnimationFrame(tick)})();
-function off(a){if(!cnt[a]||--cnt[a])return;btn[a].classList.remove('on');if(a=='reset')return;const up=()=>{if(cnt[a])return;frame-since[a]<3?requestAnimationFrame(up):N.pressUp(a)};up()}
+function off(a){if(!cnt[a]||--cnt[a])return;btn[a].classList.remove('on');if(a=='reset')return;const up=()=>{if(cnt[a])return;frame-since[a][0]<3||performance.now()-since[a][1]<70?requestAnimationFrame(up):N.pressUp(a)};up()}
 function all(){held.clear();fing.clear();for(const a in cnt)if(cnt[a]){cnt[a]=1;off(a)}}
 // fingers: on the cross the thumb slides from one direction to another without being lifted, so the direction comes from where the finger is and not from the button it started on
 const fing=new Map(),cross=$('dpad'),DIR=['left','up','down','right'];
@@ -206,6 +206,8 @@ function where(x,y,old){
   return Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down')
 }
 const thumb=()=>getComputedStyle(cross).display=='grid';
+// After a touch the browser holds back the timers of the page for about 100 ms: it could be the start of a scroll. The emulator waits on those timers, so it froze and short taps never got to it. Taking the touch at once tells the browser that there is nothing to wait for
+$('pad').addEventListener('touchstart',e=>{if(N&&(e.target.closest('[data-h]')||cross.contains(e.target)))e.preventDefault()},{passive:false});
 $('pad').addEventListener('pointerdown',e=>{
   const b=e.target.closest('[data-h]'),slide=thumb()&&cross.contains(e.target);if(!N||!b&&!slide||e.button>0)return;
   e.preventDefault();const a=slide?where(e.clientX,e.clientY,b?.dataset.h):b.dataset.h;if(!a)return;
